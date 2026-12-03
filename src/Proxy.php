@@ -243,6 +243,9 @@ final class Proxy
         } catch (HttpError $e) {
             if (in_array($e->errorCode, ['spend_cap_reached', 'server_rate_limit'], true)) {
                 Log::write('info', 'capped', ['ref' => $key['ref'], 'code' => $e->errorCode, 'retry_after' => $e->retryAfter]);
+            } elseif ($e->errorCode === 'insufficient_quota') {
+                // A balance refusal leaves no ledger row; this event makes it countable.
+                Log::write('info', 'credit_refused', ['ref' => $key['ref'], 'code' => $e->errorCode, 'alias' => $alias, 'prompt_bound' => $promptBound]);
             }
             throw $e;
         }

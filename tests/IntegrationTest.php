@@ -279,6 +279,29 @@ function testIntegrationRefusals(): void
     same(403, http('GET', '/v1/models', null, $key)['status']);
 }
 
+function testIntegrationCreditRefusalIsLogged(): void
+{
+    [$ref, $key] = fundedKey(5);
+    same(402, http('POST', '/v1/chat/completions', msg('ok', true), $key)['status']);
+    $creditRefusalsFor = static function (string $ref): array {
+        $log = (string) file_get_contents(Harness::get()['dir'] . '/logs/' . gmdate('Ymd') . '.jsonl');
+        $records = array_map(static fn (string $line) => json_decode($line, true), array_filter(explode("\n", $log)));
+        return array_values(array_filter($records, static fn ($record) => ($record['event'] ?? '') === 'credit_refused' && ($record['ref'] ?? '') === $ref));
+    };
+    $records = $creditRefusalsFor($ref);
+    same(1, count($records), 'one balance refusal record for the key');
+    same('info', $records[0]['level']);
+    same('ok', $records[0]['alias']);
+    same('insufficient_quota', $records[0]['code']);
+    check(is_int($records[0]['prompt_bound']) && $records[0]['prompt_bound'] > 0, 'the prompt bound is a positive integer');
+    same(['ts', 'level', 'event', 'ref', 'code', 'alias', 'prompt_bound'], array_keys($records[0]), 'only allowlisted fields are logged');
+
+    [$ref2, $key2] = fundedKey(1000000);
+    same(200, http('POST', '/v1/chat/completions', msg('ok', true), $key2)['status']);
+    settled($ref2);
+    same([], $creditRefusalsFor($ref2), 'a successful request has no balance refusal record');
+}
+
 function testIntegrationModelsAndBalance(): void
 {
     [, $key] = fundedKey(777);

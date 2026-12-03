@@ -2,6 +2,10 @@
 
 Versions are git tags `vX.Y.Z`. A release that changes the database schema says so here; `bin/virsilipas init` (run by `tools/deploy.php`) upgrades the ledger in place.
 
+## Unreleased
+
+- `credit_refused` (info) logs a balance refusal with its ref, alias and prompt bound; the README documents the exact pre-check for a 402. No schema change.
+
 ## v0.22.1 (2026-11-17)
 
 No schema change. A route entry whose `cost` prices cached input above fresh input no longer loads, as a model's rates already did.
